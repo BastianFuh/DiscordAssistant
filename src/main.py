@@ -4,6 +4,8 @@ from multiprocessing import Queue
 logging.basicConfig(level=logging.INFO)
 
 logger = logging.getLogger(__name__)
+logging.getLogger("discord.ext.voice_recv.opus").setLevel(logging.ERROR)
+logging.getLogger("discord.ext.voice_recv.reader").setLevel(logging.ERROR)
 
 if __name__ == "__main__":
     from bot.audio_cache import AudioCache
