@@ -1,0 +1,31 @@
+import logging
+from multiprocessing import Queue
+
+logging.basicConfig(level=logging.INFO)
+
+logger = logging.getLogger(__name__)
+
+if __name__ == "__main__":
+    from bot.audio_cache import AudioCache
+    from bot.audio_receiver import AudioReceiver
+    from bot.transcriber import Transcriber
+
+    audio_input_queue = Queue()
+    audio_chunk_queue = Queue()
+    audio_receiver = AudioReceiver(audio_input_queue)
+    audio_cache = AudioCache(
+        audio_input_queue, audio_chunk_queue, sampling_rate=16000, segment_length=10.0
+    )
+    transcriber = Transcriber(audio_chunk_queue, Queue())
+
+    logger.info("Starting processes audio receiver")
+    audio_receiver.start()
+
+    logger.info("Starting processes audio cache")
+    audio_cache.start()
+
+    logger.info("Starting processes transcriber")
+    transcriber.start()
+
+    while True:
+        pass
