@@ -18,14 +18,17 @@ class Transcriber(Process):
 
         if torch.cuda.is_available():
             logger.info("CUDA is available. Using GPU for transcription.")
-            model = model.cuda()
+            model = model.cuda()  # type: ignore
 
         while True:
             user_id, audio_data = self.input_queue.get()
 
-            output = model.transcribe([audio_data])
+            output = model.transcribe([audio_data])  # type: ignore
 
             output_text = output[0].text
 
+            if output_text.strip() == "":
+                logger.info(f"No transcribable audio for user {user_id}, skipping.")
+                continue
             logger.info(f"Transcribed audio for user {user_id}: {output_text}")
             self.output_queue.put((user_id, output_text))
