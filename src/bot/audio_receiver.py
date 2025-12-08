@@ -10,7 +10,7 @@ import numpy as np
 import scipy
 import scipy.signal
 import soundfile as sf
-from discord.ext import commands, voice_recv
+from discord.ext import commands, tasks, voice_recv
 from discord.opus import Decoder as OpusDecoder
 
 logger = logging.getLogger(__name__)
@@ -81,11 +81,12 @@ class AudioReceiver(Process):
         self.event_queue = event_queue
         self.audio_input_queue = audio_input_queue
 
+    @tasks.loop(seconds=1)
     async def audio_play_loop(self, voice_client: voice_recv.VoiceRecvClient):
-        while voice_client.is_connected():
+        if voice_client.is_connected():
             try:
                 # Timeout after short period to allow checking connection status
-                audio = self.audio_input_queue.get_nowait()
+                audio = self.audio_input_queue.get(block=False)
                 logger.info(f"received audio packet to send {len(audio)}")
 
                 # Create in-memory WAV (mono)
@@ -102,8 +103,8 @@ class AudioReceiver(Process):
                     while voice_client.is_playing():
                         await asyncio.sleep(0.1)
                     logger.info("audio packet played")
-            except Empty:
-                continue
+            except Exception:
+                pass
 
     def run(self):
         # Initialize the bot
@@ -136,7 +137,7 @@ class AudioReceiver(Process):
                 f"Connected to voice channel: {voice_channel.name}", ephemeral=True
             )
 
-            asyncio.create_task(self.audio_play_loop(voice_client))
+            self.audio_play_loop.start(voice_client)
 
         @bot.tree.command(
             name="disconnect", description="Disconnect from the voice channel"
